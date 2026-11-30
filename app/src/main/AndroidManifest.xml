@@ -8,6 +8,7 @@
         android:icon="@drawable/ic_fitness"
         android:label="@string/app_name"
         android:roundIcon="@drawable/ic_fitness"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.EFAFitness">
         <activity android:name=".AboutActivity" android:exported="false" />
