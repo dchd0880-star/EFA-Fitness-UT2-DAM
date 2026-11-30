@@ -1,0 +1,9 @@
+<resources>
+    <color name="navy">#102C3A</color>
+    <color name="teal">#087E82</color>
+    <color name="teal_dark">#08686B</color>
+    <color name="lime">#C8EE73</color>
+    <color name="paper">#F3F7F5</color>
+    <color name="muted">#59707A</color>
+    <color name="white">#FFFFFF</color>
+</resources>
