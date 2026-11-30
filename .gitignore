@@ -1,6 +1,7 @@
 *.iml
 .gradle/
 .gradle-home/
+gradle/gradle-daemon-jvm.properties
 .idea/
 local.properties
 build/
