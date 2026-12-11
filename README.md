@@ -21,3 +21,13 @@ Se utiliza Android Gradle Plugin 9.4.1, Gradle 9.6.0 y Java 17. El SDK de compil
 | Acerca de | Nombre, versión, finalidad, centro y módulo. |
 
 `v1.0.0` reúne las cuatro pantallas y la lista. `v1.1.0` incorpora el formulario para añadir deportes y los recursos en español e inglés.
+
+
+## Comprobar la ubicación
+
+1. Concede el permiso de ubicación y configura una posición en el emulador. Pulsa **Obtener ubicación** y comprueba que aparecen latitud y longitud.
+2. Repite con GPS y red activos; si el GPS tarda, la posición de red debe poder completar la búsqueda.
+3. Desactiva un proveedor durante la búsqueda y comprueba que el otro puede continuar. Desactiva ambos para comprobar el mensaje de ubicación desactivada.
+4. Deniega el permiso y comprueba que aparece el mensaje correspondiente. Repite sin posición disponible para verificar el tiempo de espera y el botón de reintento.
+
+La rama `feature/location-fallback` se compiló con `:app:assembleDebug` en Windows. Las pruebas de posición y permisos requieren ejecución en dispositivo o emulador.

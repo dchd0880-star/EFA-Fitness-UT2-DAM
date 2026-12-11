@@ -16,7 +16,8 @@ public class LocationActivity extends Activity {
     private static final int PERMISSION_REQUEST = 42;
     private static final long TIMEOUT_MS = 20000;
     private LocationManager locationManager;
-    private LocationListener pendingListener;
+    private LocationListener gpsListener;
+    private LocationListener networkListener;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView latitude;
     private TextView longitude;
@@ -56,10 +57,11 @@ public class LocationActivity extends Activity {
             status.setText(R.string.location_disabled);
             return;
         }
-        String provider = gps && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED
-                ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER;
-        if (!locationManager.isProviderEnabled(provider)) {
+        boolean fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean coarseGranted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        if ((!gps || !fineGranted) && (!network || (!fineGranted && !coarseGranted))) {
             status.setText(R.string.location_disabled);
             return;
         }
@@ -67,7 +69,31 @@ public class LocationActivity extends Activity {
         status.setText(R.string.location_searching);
         latitude.setText(R.string.coordinate_unavailable);
         longitude.setText(R.string.coordinate_unavailable);
-        pendingListener = new LocationListener() {
+        try {
+            if (gps && fineGranted) {
+                gpsListener = createListener(LocationManager.GPS_PROVIDER);
+                locationManager.requestSingleUpdate(LocationManager.GPS_PROVIDER,
+                        gpsListener, Looper.getMainLooper());
+            }
+            if (network && (fineGranted || coarseGranted)) {
+                networkListener = createListener(LocationManager.NETWORK_PROVIDER);
+                locationManager.requestSingleUpdate(LocationManager.NETWORK_PROVIDER,
+                        networkListener, Looper.getMainLooper());
+            }
+            handler.postDelayed(timeout, TIMEOUT_MS);
+        } catch (SecurityException exception) {
+            stopListening();
+            status.setText(R.string.location_permission_denied);
+            getLocationButton.setEnabled(true);
+        } catch (IllegalArgumentException exception) {
+            stopListening();
+            status.setText(R.string.location_error);
+            getLocationButton.setEnabled(true);
+        }
+    }
+
+    private LocationListener createListener(String provider) {
+        return new LocationListener() {
             @Override
             public void onLocationChanged(Location location) {
                 stopListening();
@@ -79,23 +105,17 @@ public class LocationActivity extends Activity {
 
             @Override
             public void onProviderDisabled(String disabledProvider) {
-                stopListening();
-                status.setText(R.string.location_disabled);
-                getLocationButton.setEnabled(true);
+                if (!provider.equals(disabledProvider)) return;
+                locationManager.removeUpdates(this);
+                if (LocationManager.GPS_PROVIDER.equals(provider)) gpsListener = null;
+                else networkListener = null;
+                if (gpsListener == null && networkListener == null) {
+                    handler.removeCallbacks(timeout);
+                    status.setText(R.string.location_disabled);
+                    getLocationButton.setEnabled(true);
+                }
             }
         };
-        try {
-            locationManager.requestSingleUpdate(provider, pendingListener, Looper.getMainLooper());
-            handler.postDelayed(timeout, TIMEOUT_MS);
-        } catch (SecurityException exception) {
-            stopListening();
-            status.setText(R.string.location_permission_denied);
-            getLocationButton.setEnabled(true);
-        } catch (IllegalArgumentException exception) {
-            stopListening();
-            status.setText(R.string.location_error);
-            getLocationButton.setEnabled(true);
-        }
     }
 
     @Override
@@ -113,9 +133,13 @@ public class LocationActivity extends Activity {
 
     private void stopListening() {
         handler.removeCallbacks(timeout);
-        if (pendingListener != null) {
-            locationManager.removeUpdates(pendingListener);
-            pendingListener = null;
+        if (gpsListener != null) {
+            locationManager.removeUpdates(gpsListener);
+            gpsListener = null;
+        }
+        if (networkListener != null) {
+            locationManager.removeUpdates(networkListener);
+            networkListener = null;
         }
     }
 
